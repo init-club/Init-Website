@@ -41,10 +41,14 @@ import {
   ChevronLeft,
   ChevronRight,
   TrendingUp,
+  Users,
+  UserCheck,
+  UserX,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { Navbar } from '../components/layout/Navbar';
 import { motion } from 'framer-motion';
+import { getRoleTag, ROLE_TAG_STYLES } from '../utils/profileRoles';
 
 const Profile = () => {
   const { username } = useParams();
@@ -54,10 +58,74 @@ const Profile = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [debugError, setDebugError] = useState<string>("");
   const [carouselIndex, setCarouselIndex] = useState(0);
+  // Fields the get_full_profile RPC may not return. Read straight from `users`
+  // so this page does not depend on the RPC being redeployed.
+  const [extras, setExtras] = useState<{ open_to_team: boolean; is_core_member: boolean } | null>(null);
+  // null = not loaded / unavailable, so the UI hides the number rather than showing a false 0.
+  const [collab, setCollab] = useState<{ total: number; byRepo: Record<string, number> } | null>(null);
 
   useEffect(() => {
     fetchProfile();
   }, [username]);
+
+  useEffect(() => {
+    if (profile?.id) {
+      fetchExtras(profile.id);
+      fetchCollaboration(profile.id);
+    }
+  }, [profile?.id]);
+
+  const fetchExtras = async (userId: string) => {
+    const { data, error } = await supabase
+      .from('users')
+      .select('open_to_team, is_core_member')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!error && data) {
+      setExtras({ open_to_team: !!data.open_to_team, is_core_member: !!data.is_core_member });
+    }
+  };
+
+  /**
+   * Collaborator count = distinct OTHER club members who also contributed to at
+   * least one repository this member contributed to. Source: the
+   * `user_repositories` junction table filled by the github-sync function.
+   */
+  const fetchCollaboration = async (userId: string) => {
+    try {
+      const { data: mine, error: mineErr } = await supabase
+        .from('user_repositories')
+        .select('repository_id')
+        .eq('user_id', userId);
+      if (mineErr || !mine) return;
+
+      const repoIds = mine.map((r: any) => r.repository_id);
+      if (repoIds.length === 0) {
+        setCollab({ total: 0, byRepo: {} });
+        return;
+      }
+
+      const { data: shared, error: sharedErr } = await supabase
+        .from('user_repositories')
+        .select('user_id, repository_id')
+        .in('repository_id', repoIds);
+      if (sharedErr || !shared) return;
+
+      const others = new Set<string>();
+      const perRepo: Record<string, Set<string>> = {};
+      for (const row of shared as any[]) {
+        if (row.user_id === userId) continue;
+        others.add(row.user_id);
+        (perRepo[row.repository_id] ||= new Set()).add(row.user_id);
+      }
+      setCollab({
+        total: others.size,
+        byRepo: Object.fromEntries(Object.entries(perRepo).map(([id, set]) => [id, set.size])),
+      });
+    } catch (e) {
+      console.error('Error fetching collaboration stats:', e);
+    }
+  };
 
   useEffect(() => {
     if (profile?.id) {
@@ -234,6 +302,12 @@ const Profile = () => {
     );
   }
 
+  const roleTag = getRoleTag({
+    custom_title: profile.custom_title,
+    is_core_member: profile.is_core_member ?? extras?.is_core_member,
+  });
+  const isOpenToTeam = extras?.open_to_team ?? profile.open_to_team ?? null;
+
   const featuredRepos = profile.participated_repos || [];
 
   const handleNextCarousel = () => {
@@ -258,15 +332,17 @@ const Profile = () => {
 
       {/* Background visual elements */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-20 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(0,255,213,0.07),transparent_55%)]" />
+        <div className="absolute inset-0 opacity-[0.04] [background-image:linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" />
+        <div className="absolute top-20 right-1/4 w-96 h-96 bg-purple-500/15 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 left-1/4 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl" />
       </div>
 
       <div className="pt-24 pb-20 px-4 relative z-10">
         <div className="max-w-4xl mx-auto space-y-8">
 
           {/* HEADER SECTION - Glassmorphism */}
-          <div className="relative bg-white/[0.01] border border-white/[0.08] hover:border-white/[0.15] rounded-3xl p-8 backdrop-blur-md overflow-hidden transition-all duration-300 shadow-2xl">
+          <div className="relative bg-zinc-950/60 border border-white/[0.1] hover:border-white/[0.2] rounded-3xl p-8 backdrop-blur-md overflow-hidden transition-all duration-300 shadow-2xl">
             <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/5 blur-[100px] -z-10" />
 
             <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -278,8 +354,8 @@ const Profile = () => {
                     <UserIcon size={64} className="text-gray-500" />
                   )}
                 </div>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#a855f7] to-[#00ffd5] text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest z-20 border border-[#09090b] whitespace-nowrap shadow-[0_0_15px_rgba(0,255,213,0.3)] transition-all duration-300">
-                  {profile.custom_title || profile.role || "Member"}
+                <div className={`absolute -bottom-2 left-1/2 -translate-x-1/2 backdrop-blur-md text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-widest z-20 border whitespace-nowrap transition-all duration-300 ${ROLE_TAG_STYLES[roleTag.key]}`}>
+                  {roleTag.label}
                 </div>
               </div>
 
@@ -290,6 +366,25 @@ const Profile = () => {
                       {profile.name || "Unnamed Member"}
                     </h1>
                     <p className="text-cyan-400 font-mono text-sm mt-1">@{profile.username}</p>
+                    <div className="flex flex-wrap gap-2 mt-3 justify-center md:justify-start">
+                      {roleTag.extraTitle && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-purple-200 bg-purple-500/10 border border-purple-400/30">
+                          <Award size={12} /> {roleTag.extraTitle}
+                        </span>
+                      )}
+                      {isOpenToTeam !== null && (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border ${
+                            isOpenToTeam
+                              ? 'text-emerald-300 bg-emerald-500/10 border-emerald-400/30'
+                              : 'text-zinc-400 bg-white/5 border-white/10'
+                          }`}
+                        >
+                          {isOpenToTeam ? <UserCheck size={12} /> : <UserX size={12} />}
+                          {isOpenToTeam ? 'Open to Team' : 'Not Available'}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {profile.can_edit && (
@@ -353,21 +448,31 @@ const Profile = () => {
 
           {/* STATS GRID - Glassmorphism */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white/[0.01] border border-white/[0.08] hover:border-white/[0.15] rounded-3xl p-6 backdrop-blur-md transition-all duration-300 shadow-xl">
+            <div className="bg-zinc-950/60 border border-white/[0.1] hover:border-white/[0.2] rounded-3xl p-6 backdrop-blur-md transition-all duration-300 shadow-xl">
               <h3 className="text-md font-bold text-zinc-200 mb-4 flex items-center gap-2 uppercase tracking-wider text-xs"><GitCommit size={16} className="text-cyan-400" /> Contributions</h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className={`grid gap-4 ${collab ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 <div className="bg-black/30 p-4 rounded-xl border border-white/[0.05]">
                   <p className="text-3xl font-mono font-bold text-white">{profile.total_commits || 0}</p>
-                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-1">Total Commits</p>
+                  <p className="text-[10px] text-zinc-400 uppercase tracking-widest mt-1">Total Commits</p>
                 </div>
                 <div className="bg-black/30 p-4 rounded-xl border border-white/[0.05]">
                   <p className="text-3xl font-mono font-bold text-white">{profile.total_prs || 0}</p>
-                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest mt-1">Pull Requests</p>
+                  <p className="text-[10px] text-zinc-400 uppercase tracking-widest mt-1">Pull Requests</p>
                 </div>
+                {collab && (
+                  <div className="bg-black/30 p-4 rounded-xl border border-cyan-400/20">
+                    <p className="text-3xl font-mono font-bold text-cyan-300 flex items-center gap-2">
+                      {collab.total} <Users size={16} className="text-cyan-400/70" />
+                    </p>
+                    <p className="text-[10px] text-zinc-400 uppercase tracking-widest mt-1" title="Other club members who contributed to the same repositories">
+                      Collaborators
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="bg-white/[0.01] border border-white/[0.08] hover:border-white/[0.15] rounded-3xl p-6 backdrop-blur-md transition-all duration-300 shadow-xl flex flex-col justify-between">
+            <div className="bg-zinc-950/60 border border-white/[0.1] hover:border-white/[0.2] rounded-3xl p-6 backdrop-blur-md transition-all duration-300 shadow-xl flex flex-col justify-between">
               <div>
                 <h3 className="text-md font-bold text-zinc-200 mb-4 flex items-center gap-2 uppercase tracking-wider text-xs"><Code size={16} className="text-[#a855f7]" /> Active Repositories</h3>
                 {featuredRepos.length > 0 ? (
@@ -394,7 +499,7 @@ const Profile = () => {
 
           {/* FEATURED / SHOWCASE PROJECTS CAROUSEL */}
           {featuredRepos.length > 0 && (
-            <div className="bg-white/[0.01] border border-white/[0.08] rounded-3xl p-6 backdrop-blur-md shadow-xl space-y-4">
+            <div className="bg-zinc-950/60 border border-white/[0.1] rounded-3xl p-6 backdrop-blur-md shadow-xl space-y-4">
               <div className="flex justify-between items-center">
                 <div>
                   <h3 className="text-sm font-bold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
@@ -447,11 +552,18 @@ const Profile = () => {
                       <span className="bg-white/5 px-2 py-0.5 rounded text-zinc-300">
                         {repo.language || 'Code'}
                       </span>
-                      {repo.stars !== undefined && (
-                        <span className="flex items-center gap-1 text-[#00ffd5]">
-                          <Star size={10} fill="currentColor" /> {repo.stars}
-                        </span>
-                      )}
+                      <span className="flex items-center gap-3">
+                        {collab && repo.id !== undefined && collab.byRepo[String(repo.id)] !== undefined && (
+                          <span className="flex items-center gap-1 text-zinc-300" title="Other members on this repository">
+                            <Users size={10} /> {collab.byRepo[String(repo.id)]}
+                          </span>
+                        )}
+                        {repo.stars !== undefined && (
+                          <span className="flex items-center gap-1 text-[#00ffd5]">
+                            <Star size={10} fill="currentColor" /> {repo.stars}
+                          </span>
+                        )}
+                      </span>
                     </div>
                   </motion.a>
                 ))}
@@ -463,7 +575,7 @@ const Profile = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
             {/* TIMELINE SECTION (Left/Main, spans 2 cols) */}
-            <div className="md:col-span-2 bg-white/[0.01] border border-white/[0.08] rounded-3xl p-6 backdrop-blur-md shadow-xl space-y-6">
+            <div className="md:col-span-2 bg-zinc-950/60 border border-white/[0.1] rounded-3xl p-6 backdrop-blur-md shadow-xl space-y-6">
               <h3 className="text-sm font-bold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
                 <TrendingUp size={14} className="text-cyan-400" /> Milestones & Journey
               </h3>
@@ -497,7 +609,7 @@ const Profile = () => {
             </div>
 
             {/* AUTHORED BLOGS SECTION (Right, spans 1 col) */}
-            <div className="bg-white/[0.01] border border-white/[0.08] rounded-3xl p-6 backdrop-blur-md shadow-xl space-y-4">
+            <div className="bg-zinc-950/60 border border-white/[0.1] rounded-3xl p-6 backdrop-blur-md shadow-xl space-y-4">
               <h3 className="text-sm font-bold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
                 <BookOpen size={14} className="text-[#a855f7]" /> Authored Blogs
               </h3>
