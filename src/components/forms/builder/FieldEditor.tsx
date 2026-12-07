@@ -162,6 +162,7 @@ export default function FieldEditor({ field, onUpdateField }: FieldEditorProps) 
                 className="flex-1 px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-white focus:outline-none focus:border-zinc-700"
               />
               <button
+                type="button"
                 onClick={handleAddOption}
                 aria-label="Add option"
                 className="p-1.5 bg-zinc-900 border border-zinc-800 rounded-xl hover:bg-zinc-800 text-zinc-300 transition-all flex items-center justify-center"
@@ -175,8 +176,10 @@ export default function FieldEditor({ field, onUpdateField }: FieldEditorProps) 
                 <div key={opt} className="flex items-center justify-between bg-zinc-900/40 border border-zinc-900 px-3 py-1.5 rounded-xl text-xs">
                   <span className="text-zinc-300 truncate mr-2">{opt}</span>
                   <button
+                    type="button"
                     onClick={() => handleRemoveOption(opt)}
-                    className="text-zinc-650 hover:text-red-400 transition-colors"
+                    aria-label={`Remove option ${opt}`}
+                    className="text-zinc-500 hover:text-red-400 transition-colors"
                   >
                     <Trash2 size={12} />
                   </button>

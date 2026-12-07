@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useScrollLock } from '../../../hooks/useScrollLock';
 import { Loader2, AlertTriangle, X } from 'lucide-react';
@@ -26,6 +27,18 @@ export default function ConfirmModal({
   isLoading = false
 }: ConfirmModalProps) {
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isLoading) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isLoading, onClose]);
+
   const handleConfirm = async () => {
     await onConfirm();
     onClose();
@@ -33,7 +46,7 @@ export default function ConfirmModal({
 
   const variantColors = {
     danger: {
-      btn: 'bg-red-500 hover:bg-red-650 text-white',
+      btn: 'bg-red-500 hover:bg-red-600 text-white',
       icon: 'text-red-400 bg-red-500/10 border-red-500/20'
     },
     warning: {

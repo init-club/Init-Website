@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { motion } from 'framer-motion';
@@ -94,7 +95,7 @@ const SpiritCard = ({ title, description, icon: Icon, delay = 0 }: { title: stri
     >
       {/* Subtle Backlight */}
       <div
-        className="absolute inset-4 rounded-xl bg-zinc-850/5 blur-[25px] transition-all duration-300 opacity-20 group-hover:opacity-60"
+        className="absolute inset-4 rounded-xl bg-zinc-900/50 blur-[25px] transition-all duration-300 opacity-20 group-hover:opacity-60"
       />
 
       {/* Card Surface */}
@@ -133,7 +134,7 @@ const SpiritCard = ({ title, description, icon: Icon, delay = 0 }: { title: stri
 
         {/* Action indicator */}
         <div className="mt-auto pt-6 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
-          <div className="h-[1.5px] w-6 bg-zinc-650 rounded-full" />
+          <div className="h-[1.5px] w-6 bg-zinc-600 rounded-full" />
           <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">Active</span>
         </div>
       </div>
@@ -333,9 +334,9 @@ export default function ContactPage() {
                     <span><strong className="text-white">Reflection:</strong> Personal growth.</span>
                   </li>
                 </ul>
-                <a href="/blogs" className="text-xs font-bold text-yellow-400 hover:text-yellow-300 flex items-center gap-1 transition-colors">
+                <Link to="/blogs" className="text-xs font-bold text-yellow-400 hover:text-yellow-300 flex items-center gap-1 transition-colors">
                   Read Community Blogs <span className="text-lg leading-none">&rarr;</span>
-                </a>
+                </Link>
               </div>
             </div>
 

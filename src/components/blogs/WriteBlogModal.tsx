@@ -98,7 +98,13 @@ const WriteBlogModal = ({ isOpen, onClose, onSuccess }: WriteBlogModalProps) => 
               author_name: userRow.name || '',
               roll_no: userRow.roll_no || ''
             }));
+          } else {
+            setIsWhitelisted(false);
+            setLoggedInUser(null);
           }
+        } else {
+          setIsWhitelisted(false);
+          setLoggedInUser(null);
         }
       } catch (err) {
         console.error('Failed to resolve blog permission:', err);
@@ -107,6 +113,15 @@ const WriteBlogModal = ({ isOpen, onClose, onSuccess }: WriteBlogModalProps) => 
 
     checkSettingsAndAuth();
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isLoading) onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isLoading, onClose]);
 
   const handleTagToggle = (tag: string) => {
     setFormData(prev => ({
@@ -273,6 +288,7 @@ const WriteBlogModal = ({ isOpen, onClose, onSuccess }: WriteBlogModalProps) => 
                       onChange={(e) => setHoneypot(e.target.value)}
                       className="hidden"
                       tabIndex={-1}
+                      aria-hidden="true"
                       autoComplete="off"
                     />
 

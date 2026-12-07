@@ -1,8 +1,12 @@
 import React, { useRef } from "react";
+import { Link } from "react-router-dom";
+import useSWR from "swr";
 import { motion, useScroll, useTransform, useMotionValue, useSpring } from "framer-motion";
 import ParallaxCard from "../shared/effects/ParallaxCard";
 import { Code2, Calendar, Users, Github } from "lucide-react";
 import { TypewriterText } from "../shared/ui/TypewriterText";
+import { fetchSiteSettings } from "../../utils/fetchers";
+import { SWR_KEYS } from "../../utils/swrKeys";
 
 // --- Internal Component for Scroll Reveal Text ---
 const ScrollRevealBlock = ({ children, className }: { children: React.ReactNode; className?: string }) => {
@@ -36,6 +40,9 @@ const fadeVariant = {
 };
 
 const AboutWhatWeDo: React.FC = () => {
+  const { data: settings } = useSWR(SWR_KEYS.SITE_SETTINGS, fetchSiteSettings);
+  const discordHref = settings?.discord_link || "https://discord.gg/Crsv7CdXD";
+
   // --- Spotlight Logic ---
   const ref = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0);
@@ -214,8 +221,8 @@ const AboutWhatWeDo: React.FC = () => {
               transition={{ duration: 0.7, ease: [0.42, 0, 0.58, 1] }}
               className="flex flex-wrap gap-4 justify-center lg:justify-start pt-4"
             >
-              <a
-                href="/contact"
+              <Link
+                to="/contact"
                 className="group relative px-8 py-3.5 rounded-xl bg-white text-black font-bold text-sm hover:bg-cyan-50 transition-colors duration-300 overflow-hidden"
               >
                 <div
@@ -228,10 +235,10 @@ const AboutWhatWeDo: React.FC = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                   </svg>
                 </div>
-              </a>
+              </Link>
 
               <a
-                href="https://discord.gg/Crsv7CdXD"
+                href={discordHref}
                 target="_blank"
                 rel="noreferrer"
                 className="group relative px-8 py-3.5 rounded-xl bg-[#5865F2]/10 border border-[#5865F2]/20 text-[#5865F2] font-bold text-sm hover:bg-[#5865F2] hover:text-white transition-all duration-300"

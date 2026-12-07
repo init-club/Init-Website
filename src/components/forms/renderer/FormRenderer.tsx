@@ -32,14 +32,23 @@ function CustomFormSelect({
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   return (
     <div ref={containerRef} className="relative w-full">
       <button
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between px-4 py-2.5 bg-zinc-900/60 border border-zinc-800 focus:border-zinc-700 rounded-xl text-sm text-white focus:outline-none transition-colors text-left"
       >
@@ -193,6 +202,11 @@ export default function FormRenderer({
             );
           }
 
+          const inputId = `field-input-${field.id}`;
+          const helpId = field.helpText ? `field-help-${field.id}` : undefined;
+          const errorId = fieldError ? `field-error-${field.id}` : undefined;
+          const describedBy = [helpId, errorId].filter(Boolean).join(' ') || undefined;
+
           return (
             <div
               key={field.id}
@@ -203,49 +217,61 @@ export default function FormRenderer({
                   : 'border-zinc-900 bg-zinc-950/20 hover:border-zinc-800'
               }`}
             >
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+              <label htmlFor={inputId} className="block text-xs font-semibold text-zinc-300 mb-1.5">
                 {field.label}{' '}
                 {field.required && <span className="text-red-500">*</span>}
               </label>
 
               {field.helpText && (
-                <p className="text-[11px] text-zinc-500 leading-relaxed mb-3">{field.helpText}</p>
+                <p id={helpId} className="text-[11px] text-zinc-500 leading-relaxed mb-3">{field.helpText}</p>
               )}
 
               {/* Text / Email Input */}
               {['text', 'email'].includes(field.type) && (
                 <input
+                  id={inputId}
                   type={field.type}
+                  placeholder={field.placeholder}
+                  aria-invalid={Boolean(fieldError) || undefined}
+                  aria-describedby={describedBy}
                   value={answers[field.id] || ''}
                   onChange={(e) => handleValueChange(field.id, e.target.value)}
-                  className="w-full px-4 py-2.5 bg-zinc-900/60 border border-zinc-800 focus:border-zinc-700 rounded-xl text-sm text-white focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 bg-zinc-900/60 border border-zinc-800 focus:border-zinc-700 rounded-xl text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors"
                 />
               )}
 
               {/* Number Input */}
               {field.type === 'number' && (
                 <input
+                  id={inputId}
                   type="number"
-                  value={answers[field.id] || ''}
+                  placeholder={field.placeholder}
+                  aria-invalid={Boolean(fieldError) || undefined}
+                  aria-describedby={describedBy}
+                  value={answers[field.id] ?? ''}
                   onChange={(e) => handleValueChange(field.id, e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-4 py-2.5 bg-zinc-900/60 border border-zinc-800 focus:border-zinc-700 rounded-xl text-sm text-white focus:outline-none transition-colors"
+                  className="w-full px-4 py-2.5 bg-zinc-900/60 border border-zinc-800 focus:border-zinc-700 rounded-xl text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors"
                 />
               )}
 
               {/* Textarea Input */}
               {field.type === 'textarea' && (
                 <textarea
+                  id={inputId}
                   rows={3}
+                  placeholder={field.placeholder}
+                  aria-invalid={Boolean(fieldError) || undefined}
+                  aria-describedby={describedBy}
                   value={answers[field.id] || ''}
                   onChange={(e) => handleValueChange(field.id, e.target.value)}
-                  className="w-full px-4 py-2.5 bg-zinc-900/60 border border-zinc-800 focus:border-zinc-700 rounded-xl text-sm text-white focus:outline-none transition-colors resize-none"
+                  className="w-full px-4 py-2.5 bg-zinc-900/60 border border-zinc-800 focus:border-zinc-700 rounded-xl text-sm text-white placeholder:text-zinc-600 focus:outline-none transition-colors resize-none"
                 />
               )}
 
               {/* Custom Dropdown Select */}
               {field.type === 'select' && (
                 <CustomFormSelect
-                  placeholder="Select an option"
+                  placeholder={field.placeholder || 'Select an option'}
                   value={answers[field.id] || ''}
                   options={field.options || []}
                   onChange={(val) => handleValueChange(field.id, val)}
@@ -368,7 +394,7 @@ export default function FormRenderer({
 
               {/* Inline Error Helper callout */}
               {fieldError && (
-                <div className="flex items-center gap-2 text-red-400 bg-red-950/20 border border-red-900/30 px-3.5 py-2 rounded-xl mt-3 text-xs font-semibold animate-in fade-in slide-in-from-top-1 duration-200">
+                <div id={errorId} role="alert" className="flex items-center gap-2 text-red-400 bg-red-950/20 border border-red-900/30 px-3.5 py-2 rounded-xl mt-3 text-xs font-semibold animate-in fade-in slide-in-from-top-1 duration-200">
                   <AlertCircle size={14} className="text-red-400 flex-shrink-0" />
                   <span>{fieldError}</span>
                 </div>

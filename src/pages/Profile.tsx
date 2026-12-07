@@ -25,7 +25,7 @@
 
  */
 import { useEffect, useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Github,
   Linkedin,
@@ -195,11 +195,12 @@ const Profile = () => {
       });
     }
 
-    if (blogs && blogs.length > 0) {
+    const publishedBlogs = blogs?.filter((b) => b.status === 'published') || [];
+    if (publishedBlogs.length > 0) {
       items.push({
         date: 'Knowledge Sharing',
         title: 'Community Blog Published',
-        desc: `Published ${blogs.length} technical blog post(s) for the community.`,
+        desc: `Published ${publishedBlogs.length} technical blog post(s) for the community.`,
         icon: BookOpen,
         color: 'text-emerald-400 border-emerald-500/30 bg-emerald-950/20',
       });
@@ -505,9 +506,9 @@ const Profile = () => {
               {blogs.length > 0 ? (
                 <div className="space-y-3 max-h-[360px] overflow-y-auto pr-1" data-lenis-prevent>
                   {blogs.map((blog) => (
-                    <a
+                    <Link
                       key={blog.id}
-                      href={`/blogs?id=${blog.id}`}
+                      to={`/blogs?id=${blog.id}`}
                       className="block bg-black/40 border border-white/[0.04] hover:border-[#a855f7]/40 rounded-2xl overflow-hidden group transition-all"
                     >
                       {blog.cover_image_url && (
@@ -532,7 +533,7 @@ const Profile = () => {
                           <span className="bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-400">Read Article</span>
                         </div>
                       </div>
-                    </a>
+                    </Link>
                   ))}
                 </div>
               ) : (

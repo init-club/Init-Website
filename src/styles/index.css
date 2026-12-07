@@ -261,7 +261,7 @@ body {
     --muted: 0.17 0 0;               /* zinc-900 */
     --muted-foreground: 0.63 0 0;    /* zinc-400 */
 
-    --accent: 0.2 0 0;               /* zinc-900 hover */
+    /* Brand --accent (#00ffd5) is defined in top-level :root and mapped directly in tailwind.config.js. */
     --accent-foreground: 0.985 0 0;
 
     --destructive: 0.577 0.245 27.325;

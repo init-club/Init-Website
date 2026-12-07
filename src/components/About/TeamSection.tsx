@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GlitchText } from '../homepage/Graph/GlitchText';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import President from '../../assets/profile/President.jpeg'
 import Nitansh from '../../assets/profile/Nitansh.jpg'
 import Tanush from '../../assets/profile/Tanush.jpg'
@@ -40,6 +41,17 @@ const ImageLightbox = ({
   member: TeamMember | null;
   onClose: () => void;
 }) => {
+  useScrollLock(Boolean(member));
+
+  useEffect(() => {
+    if (!member) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [member, onClose]);
+
   if (!member) return null;
   const config = tierConfigs[member.tier];
 
@@ -50,7 +62,9 @@ const ImageLightbox = ({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        aria-label="Close team member details"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="team-lightbox-name"
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
       >
         <motion.div
@@ -81,7 +95,9 @@ const ImageLightbox = ({
               </span>
             </div>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close team member details"
               className="text-muted hover:text-white transition-colors"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,7 +128,7 @@ const ImageLightbox = ({
                 >
                   @
                 </span>
-                <h3 className="font-mono text-text font-bold text-lg">
+                <h3 id="team-lightbox-name" className="font-mono text-text font-bold text-lg">
                   {member.username}
                 </h3>
               </div>

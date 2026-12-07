@@ -18,7 +18,16 @@ export default function FormSuccessPage() {
 
   const state = (location.state as LocationState) || {};
   const successMessage = state.successMessage || 'Thank you! Your response has been recorded.';
-  const redirectUrl = state.redirectUrl || null;
+  const rawRedirectUrl = state.redirectUrl || null;
+  const redirectUrl = (() => {
+    if (!rawRedirectUrl) return null;
+    try {
+      const parsed = new URL(rawRedirectUrl);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
+  })();
   const allowMultiple = state.allowMultiple !== false;
 
   useEffect(() => {

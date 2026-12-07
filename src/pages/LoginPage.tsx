@@ -1,13 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import useSWR from 'swr';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Github, ArrowRight, AlertCircle, X } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
+import { fetchSiteSettings } from '../utils/fetchers';
+import { SWR_KEYS } from '../utils/swrKeys';
+import { useScrollLock } from '../hooks/useScrollLock';
 
 const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isMembershipHelpOpen, setIsMembershipHelpOpen] = useState(false);
+  const { data: settings } = useSWR(SWR_KEYS.SITE_SETTINGS, fetchSiteSettings);
+  const discordHref = settings?.discord_link || 'https://discord.gg/Crsv7CdXD';
+
+  useScrollLock(isMembershipHelpOpen);
+
+  useEffect(() => {
+    if (!isMembershipHelpOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMembershipHelpOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMembershipHelpOpen]);
 
   const handleGithubLogin = async () => {
     try {
@@ -71,7 +89,7 @@ const LoginPage = () => {
                   Login is only for Init Club members
                 </p>
                 <p className="mt-6 text-sm text-gray-400">
-                  Complete the <a href="/contact#ready-to-start" className="text-cyan-400 hover:text-cyan-300 font-medium transition-colors">Onboarding Tasks</a> to become a member
+                  Complete the <Link to="/contact#ready-to-start" className="text-cyan-400 hover:text-cyan-300 font-medium transition-colors">Onboarding Tasks</Link> to become a member
                 </p>
               </div>
 
@@ -124,7 +142,7 @@ const LoginPage = () => {
                 </div>
 
                 <motion.a
-                  href="https://discord.gg/Crsv7CdXD"
+                  href={discordHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group relative flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-[#5865F2]/50 text-white font-semibold overflow-hidden inline-flex transition-all"

@@ -247,10 +247,10 @@ export default function MembersAdmin() {
 
     setSavingIds(prev => new Set(prev).add(member.id));
     try {
-      // 1. Fetch current sync statistics for the month
+      // 1. Fetch current sync statistics for the month (preserving weighted PR base score when present)
       const { data: statsRow } = await supabase
         .from('contribution_stats')
-        .select('commit_count, pr_count')
+        .select('commit_count, pr_count, score, score_adjustment')
         .eq('user_id', member.id)
         .eq('month', currentMonth)
         .eq('year', currentYear)
@@ -258,7 +258,9 @@ export default function MembersAdmin() {
 
       const commitCount = statsRow?.commit_count || 0;
       const prCount = statsRow?.pr_count || 0;
-      const baseScore = (commitCount * 1) + (prCount * 10);
+      const baseScore = statsRow
+        ? (statsRow.score || 0) - (statsRow.score_adjustment || 0)
+        : (commitCount * 1) + (prCount * 10);
       const finalScore = baseScore + adjustment;
 
       // 2. Upsert the contribution stats
@@ -480,7 +482,7 @@ export default function MembersAdmin() {
                 placeholder="Search by name or username..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-zinc-950 border border-zinc-900 rounded-lg text-xs text-white placeholder-zinc-700 focus:border-zinc-850 focus:outline-none transition-colors"
+                className="w-full pl-9 pr-3 py-2 bg-zinc-950 border border-zinc-900 rounded-lg text-xs text-white placeholder-zinc-700 focus:border-zinc-800 focus:outline-none transition-colors"
               />
             </div>
             <span className="text-zinc-500 text-xs font-semibold">
@@ -491,7 +493,7 @@ export default function MembersAdmin() {
           {/* Members grid */}
           {isLoading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 text-zinc-850 animate-spin" />
+              <Loader2 className="w-8 h-8 text-zinc-700 animate-spin" />
             </div>
           ) : filteredMembers.length === 0 ? (
             <motion.div
@@ -499,7 +501,7 @@ export default function MembersAdmin() {
               animate={{ opacity: 1 }}
               className="text-center py-20 border border-dashed border-zinc-900 rounded-2xl bg-zinc-950/20"
             >
-              <User size={36} className="mx-auto text-zinc-850 mb-3" />
+              <User size={36} className="mx-auto text-zinc-700 mb-3" />
               <p className="text-zinc-500 text-xs">
                 {searchQuery ? 'No records match your search query.' : 'No members registered under this tab.'}
               </p>
@@ -518,7 +520,7 @@ export default function MembersAdmin() {
                       initial={{ opacity: 0, y: 15 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: Math.min(index * 0.02, 0.4) }}
-                      className="bg-zinc-950/40 border border-zinc-900 rounded-2xl p-5 hover:border-zinc-850 transition-colors backdrop-blur-md flex flex-col justify-between"
+                      className="bg-zinc-950/40 border border-zinc-900 rounded-2xl p-5 hover:border-zinc-800 transition-colors backdrop-blur-md flex flex-col justify-between"
                     >
                       <div>
                         {/* User Header */}
@@ -534,10 +536,10 @@ export default function MembersAdmin() {
                                   <img
                                     src={member.avatar_url}
                                     alt={member.name || member.username}
-                                    className="w-10 h-10 rounded-full object-cover border border-zinc-850 shrink-0 group-hover:border-purple-500 transition-colors"
+                                    className="w-10 h-10 rounded-full object-cover border border-zinc-800 shrink-0 group-hover:border-purple-500 transition-colors"
                                   />
                                 ) : (
-                                  <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-850 flex items-center justify-center shrink-0 group-hover:border-purple-500 transition-colors">
+                                  <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 group-hover:border-purple-500 transition-colors">
                                     <span className="text-[10px] text-zinc-500 font-bold uppercase">
                                       {member.name?.charAt(0) || member.username?.charAt(0) || 'U'}
                                     </span>
@@ -558,10 +560,10 @@ export default function MembersAdmin() {
                                   <img
                                     src={member.avatar_url}
                                     alt={member.name || member.username}
-                                    className="w-10 h-10 rounded-full object-cover border border-zinc-850 shrink-0"
+                                    className="w-10 h-10 rounded-full object-cover border border-zinc-800 shrink-0"
                                   />
                                 ) : (
-                                  <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-850 flex items-center justify-center shrink-0">
+                                  <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
                                     <span className="text-[10px] text-zinc-500 font-bold uppercase">
                                       {member.name?.charAt(0) || member.username?.charAt(0) || 'U'}
                                     </span>

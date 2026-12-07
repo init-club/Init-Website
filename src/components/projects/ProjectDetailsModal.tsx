@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { X, Github, ExternalLink, Star, GitFork, Tag, Calendar, Users } from 'lucide-react';
@@ -32,6 +33,15 @@ const getYouTubeVideoId = (url: string): string | null => {
 const ProjectDetailsModal = ({ project, isOpen, onClose }: ProjectDetailsModalProps) => {
   // Before the early return below, so the hook order stays stable.
   useScrollLock(isOpen && Boolean(project));
+
+  useEffect(() => {
+    if (!isOpen || !project) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, project, onClose]);
 
   if (!project) return null;
   const dialogTitleId = `project-details-title-${project.id}`;

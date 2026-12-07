@@ -4,6 +4,7 @@ import Discord from '../shared/icons/DiscordIcon';
 import { motion } from 'framer-motion';
 import useSWR from 'swr';
 import { fetchSiteSettings } from '../../utils/fetchers';
+import { SWR_KEYS } from '../../utils/swrKeys';
 
 const navItems = [
   { label: 'Home', path: '/' },
@@ -19,12 +20,14 @@ const navItems = [
 ];
 
 export function Footer() {
-  const { data: settings } = useSWR('site_settings', fetchSiteSettings);
+  const { data: settings } = useSWR(SWR_KEYS.SITE_SETTINGS, fetchSiteSettings);
+
+  const discordHref = settings?.discord_link || 'https://discord.gg/Crsv7CdXD';
 
   const socials = [
     { label: 'LinkedIn', href: settings?.linkedin_link || 'https://www.linkedin.com/company/the-init-club/', icon: Linkedin },
     { label: 'Instagram', href: settings?.instagram_link || 'https://www.instagram.com/the.init.club?igsh=MTFlcWg1eWIyMTNyaA==', icon: Instagram },
-    { label: 'Discord', href: settings?.discord_link || 'https://discord.gg/Crsv7CdXD', icon: Discord },
+    { label: 'Discord', href: discordHref, icon: Discord },
   ];
 
   return (
@@ -148,7 +151,7 @@ export function Footer() {
                 Stay updated with events, workshops, and showcases.
               </p>
               <motion.a
-                href="https://discord.gg/Crsv7CdXD"
+                href={discordHref}
                 target="_blank"
                 rel="noreferrer"
                 className="group relative mt-3 sm:mt-4 inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-lg sm:rounded-xl glass overflow-hidden font-medium text-xs sm:text-sm whitespace-nowrap text-text"

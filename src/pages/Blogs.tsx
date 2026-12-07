@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Filter, SortDesc, Plus, X, Calendar, Tag, Loader2, BookOpen, FileText } from 'lucide-react';
 import { Navbar } from '../components/layout/Navbar';
@@ -28,6 +29,7 @@ type SortOption = 'newest' | 'oldest';
 type SearchType = 'all' | 'roll_no' | 'tags';
 
 export default function BlogsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [allBlogs, setAllBlogs] = useState<Blog[]>([]);
   const [allTags, setAllTags] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -106,6 +108,34 @@ export default function BlogsPage() {
 
   // Initial load
   useEffect(() => { loadBlogs(); }, []);
+
+  // Open blog modal when linked via /blogs?id=<blogId>
+  const requestedBlogId = searchParams.get('id');
+  useEffect(() => {
+    if (!requestedBlogId || allBlogs.length === 0) return;
+    const match = allBlogs.find((b) => b.id === requestedBlogId);
+    if (match) {
+      setSelectedBlog(match);
+    }
+  }, [requestedBlogId, allBlogs]);
+
+  const closeSelectedBlog = () => {
+    setSelectedBlog(null);
+    if (searchParams.has('id')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('id');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedBlog) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeSelectedBlog();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
 
   useScrollLock(Boolean(selectedBlog));
 
@@ -339,7 +369,7 @@ export default function BlogsPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-            onClick={() => setSelectedBlog(null)}
+            onClick={closeSelectedBlog}
           >
             <motion.div
               initial={{ scale: 0.96, opacity: 0, y: 12 }}
@@ -347,12 +377,16 @@ export default function BlogsPage() {
               exit={{ scale: 0.96, opacity: 0, y: 12 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl"
+              role="dialog"
+              aria-modal="true"
               onClick={(e) => e.stopPropagation()}
               data-lenis-prevent
             >
               {/* Close button */}
               <button
-                onClick={() => setSelectedBlog(null)}
+                type="button"
+                aria-label="Close blog"
+                onClick={closeSelectedBlog}
                 className="absolute top-4 right-4 z-10 p-1.5 bg-zinc-900 hover:bg-zinc-800 rounded-full text-zinc-500 hover:text-white transition-colors border border-zinc-800"
               >
                 <X size={16} />
@@ -399,9 +433,9 @@ export default function BlogsPage() {
                       className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold"
                       style={{ background: 'linear-gradient(135deg, #a855f7, #00ffd5)' }}
                     >
-                      {selectedBlog.author_name.charAt(0).toUpperCase()}
+                      {(selectedBlog.author_name || 'Anonymous').charAt(0).toUpperCase()}
                     </span>
-                    <span className="text-zinc-400">{selectedBlog.author_name}</span>
+                    <span className="text-zinc-400">{selectedBlog.author_name || 'Anonymous'}</span>
                   </span>
                   {selectedBlog.published_at && (
                     <span className="flex items-center gap-1">
