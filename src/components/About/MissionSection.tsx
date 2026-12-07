@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Abhijith from '../../assets/slideshow/abhijith.jpg';
 import Group from '../../assets/slideshow/group.jpg';
 import Selfie from '../../assets/slideshow/Selfie.jpg';
@@ -52,7 +52,7 @@ export const MissionSection = () => {
 
   const isMobile = () => window.matchMedia("(max-width: 767px)").matches;
 
-  const center = (index: number) => {
+  const center = useCallback((index: number) => {
     const track = trackRef.current;
     const wrap = wrapRef.current;
     if (!track || !wrap) return;
@@ -68,20 +68,27 @@ export const MissionSection = () => {
       [isMobile() ? 'top' : 'left']: start - (wrap[size] / 2 - card[size] / 2),
       behavior: 'smooth'
     });
-  };
+  }, []);
 
-  const activate = (index: number, shouldScroll = false) => {
-    if (index === current) return;
-    setCurrent(index);
-    if (shouldScroll) {
-      setTimeout(() => center(index), 0);
-    }
-  };
+  const activate = useCallback((index: number, shouldScroll = false) => {
+    setCurrent((prev) => {
+      if (index === prev) return prev;
+      if (shouldScroll) {
+        setTimeout(() => center(index), 0);
+      }
+      return index;
+    });
+  }, [center]);
 
-  const go = (step: number) => {
-    const newIndex = Math.min(Math.max(current + step, 0), missionSections.length - 1);
-    activate(newIndex, true);
-  };
+  const go = useCallback((step: number) => {
+    setCurrent((prev) => {
+      const newIndex = Math.min(Math.max(prev + step, 0), missionSections.length - 1);
+      if (newIndex !== prev) {
+        setTimeout(() => center(newIndex), 0);
+      }
+      return newIndex;
+    });
+  }, [center]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartRef.current = {
@@ -99,6 +106,12 @@ export const MissionSection = () => {
     }
   };
 
+  // Initialize position once on mount so switching slides never snaps back to index 0
+  useEffect(() => {
+    const timer = setTimeout(() => center(0), 100);
+    return () => clearTimeout(timer);
+  }, [center]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['ArrowRight', 'ArrowDown'].includes(e.key)) go(1);
@@ -110,14 +123,11 @@ export const MissionSection = () => {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', handleResize);
 
-    // Initialize position
-    setTimeout(() => center(0), 100);
-
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', handleResize);
     };
-  }, [current]);
+  }, [current, center, go]);
 
   return (
     <section className="py-16 lg:py-20 bg-background">

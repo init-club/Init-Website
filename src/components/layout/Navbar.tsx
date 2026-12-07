@@ -1,10 +1,11 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Instagram, Linkedin, User, LogOut, ChevronDown, ChevronRight } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import useSWR from 'swr';
 import { fetchSiteSettings } from '../../utils/fetchers';
+import { SWR_KEYS } from '../../utils/swrKeys';
 import { useAuth } from '../../context/AuthContext';
 import { useLenis } from './SmoothScroll';
 
@@ -20,7 +21,7 @@ const navGraph = [
   },
   {
     label: 'Projects',
-    path: '/projects',
+    path: '/idea-wall',
     children: [
       { label: 'Idea Wall', path: '/idea-wall' },
       { label: 'Graveyard', path: '/graveyard' },
@@ -49,7 +50,7 @@ export function Navbar() {
 
   const { session, isAdmin, isLoading } = useAuth();
   const user = session?.user || null;
-  const { data: settings } = useSWR('site_settings', fetchSiteSettings, {
+  const { data: settings } = useSWR(SWR_KEYS.SITE_SETTINGS, fetchSiteSettings, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     dedupingInterval: 3600000 // 1 hour cache duration
@@ -58,6 +59,8 @@ export function Navbar() {
 
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [mobileExpanded, setMobileExpanded] = useState<number | null>(null);
+  const authContainerRef = useRef<HTMLDivElement>(null);
+  const navContainerRef = useRef<HTMLElement>(null);
 
   const handleScroll = useCallback(({ scroll }: { scroll: number }) => {
     setScrolled(scroll > 20);
@@ -76,7 +79,37 @@ export function Navbar() {
   useEffect(() => {
     setOpen(false);
     setMobileExpanded(null);
+    setHoveredIndex(null);
+    setShowAuthDropdown(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!showAuthDropdown && hoveredIndex === null) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (showAuthDropdown && !authContainerRef.current?.contains(target)) {
+        setShowAuthDropdown(false);
+      }
+      if (hoveredIndex !== null && !navContainerRef.current?.contains(target)) {
+        setHoveredIndex(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowAuthDropdown(false);
+        setHoveredIndex(null);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showAuthDropdown, hoveredIndex]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -146,46 +179,76 @@ export function Navbar() {
           </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center gap-1">
+          <nav ref={navContainerRef} aria-label="Primary" className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center gap-1">
             {navGraph.map((item, index) => {
               const isActive = item.children ? isParentActive(item.children) : location.pathname === item.path;
+              const submenuId = `nav-submenu-${index}`;
 
               return (
                 <div
-                  key={index}
+                  key={item.label}
                   className="relative"
                   onMouseEnter={() => setHoveredIndex(index)}
                   onMouseLeave={() => setHoveredIndex(null)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      setHoveredIndex((prev) => (prev === index ? null : prev));
+                    }
+                  }}
                 >
-                  <div
-                    className={`relative px-4 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all duration-200 flex items-center gap-1 whitespace-nowrap select-none ${
-                      isActive
-                        ? 'text-white'
-                        : 'text-zinc-400 hover:text-white hover:bg-white/5'
-                    }`}
-                    onClick={() => item.children ? null : navigate(item.path)}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="nav-active-pill"
-                        className="absolute inset-0 rounded-lg"
-                        style={{ background: 'linear-gradient(90deg, #00ffd5, #a855f7)', opacity: 0.15 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 35 }}
-                      />
-                    )}
-                    <span className="relative z-10">{item.label}</span>
-                    {item.children && (
+                  {item.children ? (
+                    <button
+                      type="button"
+                      aria-expanded={hoveredIndex === index}
+                      aria-controls={submenuId}
+                      onClick={() => setHoveredIndex(hoveredIndex === index ? null : index)}
+                      className={`relative px-4 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all duration-200 flex items-center gap-1 whitespace-nowrap select-none ${
+                        isActive
+                          ? 'text-white'
+                          : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-active-pill"
+                          className="absolute inset-0 rounded-lg"
+                          style={{ background: 'linear-gradient(90deg, #00ffd5, #a855f7)', opacity: 0.15 }}
+                          transition={{ type: 'spring', stiffness: 400, damping: 35 }}
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
                       <ChevronDown
                         size={13}
+                        aria-hidden="true"
                         className={`relative z-10 text-zinc-500 transition-transform duration-200 ${hoveredIndex === index ? 'rotate-180 text-white' : ''}`}
                       />
-                    )}
-                  </div>
+                    </button>
+                  ) : (
+                    <NavLink
+                      to={item.path}
+                      className={`relative px-4 py-2 text-sm font-medium rounded-lg cursor-pointer transition-all duration-200 flex items-center gap-1 whitespace-nowrap select-none ${
+                        isActive
+                          ? 'text-white'
+                          : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="nav-active-pill"
+                          className="absolute inset-0 rounded-lg"
+                          style={{ background: 'linear-gradient(90deg, #00ffd5, #a855f7)', opacity: 0.15 }}
+                          transition={{ type: 'spring', stiffness: 400, damping: 35 }}
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </NavLink>
+                  )}
 
                   {/* Dropdown */}
                   <AnimatePresence>
                     {item.children && hoveredIndex === index && (
                       <motion.div
+                        id={submenuId}
                         initial={{ opacity: 0, y: 6, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 6, scale: 0.97 }}
@@ -196,6 +259,7 @@ export function Navbar() {
                           <NavLink
                             key={child.path}
                             to={child.path}
+                            onClick={() => setHoveredIndex(null)}
                             className={({ isActive }) =>
                               `block px-3 py-2 text-sm rounded-lg transition-all duration-150 ${isActive
                                 ? 'bg-white/8 text-white font-semibold'
@@ -222,13 +286,17 @@ export function Navbar() {
               {isLoading ? (
                 <div className="w-[72px] h-9" /> // stable placeholder space to prevent layout shifting
               ) : user ? (
-                <div className="relative">
+                <div ref={authContainerRef} className="relative">
                   <button
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={showAuthDropdown}
+                    aria-label="Account menu"
                     onClick={() => setShowAuthDropdown(!showAuthDropdown)}
                     className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-zinc-800 hover:border-zinc-700 bg-zinc-950/50 hover:bg-zinc-900 transition-all duration-200 group"
                   >
                     <img
-                      src={user.user_metadata.avatar_url || "https://github.com/identicons/user.png"}
+                      src={user.user_metadata?.avatar_url || "https://github.com/identicons/user.png"}
                       alt="Profile"
                       className="w-7 h-7 rounded-full border border-zinc-700 group-hover:border-zinc-500 transition-colors"
                     />
@@ -372,9 +440,9 @@ export function Navbar() {
                 <>
                   <div className="flex items-center gap-3 px-3 py-2 mb-1">
                     {/* Decorative: the name is announced by the text beside it. */}
-                    <img src={user.user_metadata.avatar_url} alt="" className="w-8 h-8 rounded-full border border-zinc-800" />
+                    <img src={user.user_metadata?.avatar_url || "https://github.com/identicons/user.png"} alt="" className="w-8 h-8 rounded-full border border-zinc-800" />
                     <div>
-                      <p className="text-white font-semibold text-sm">{user.user_metadata.full_name}</p>
+                      <p className="text-white font-semibold text-sm">{user.user_metadata?.full_name || user.user_metadata?.user_name || 'Member'}</p>
                       <p className="text-zinc-500 text-xs font-mono">Logged In</p>
                     </div>
                   </div>

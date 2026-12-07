@@ -42,7 +42,7 @@ const BlogCard = ({ blog, onClick }: BlogCardProps) => {
               className="text-5xl font-heading font-black opacity-10"
               style={{ background: 'linear-gradient(135deg, #00ffd5, #a855f7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
             >
-              {blog.title.charAt(0)}
+              {(blog.title || '?').charAt(0)}
             </span>
           </div>
           {/* Top divider */}
@@ -84,7 +84,7 @@ const BlogCard = ({ blog, onClick }: BlogCardProps) => {
         <div className="flex items-center justify-between pt-3 border-t border-zinc-900">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
             <User size={12} className="text-cyan-500" />
-            <span>{blog.author_name}</span>
+            <span>{blog.author_name || 'Anonymous'}</span>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-zinc-600">
             <Calendar size={11} />

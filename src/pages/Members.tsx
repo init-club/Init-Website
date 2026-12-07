@@ -7,7 +7,7 @@ export function MembersPage() {
         <>
             <Navbar />
             <main className="pt-20">
-                <ComingSoon pageName="Events" />
+                <ComingSoon pageName="Members" />
             </main>
             <Footer />
         </>

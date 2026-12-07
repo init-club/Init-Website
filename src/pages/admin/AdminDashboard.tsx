@@ -268,7 +268,7 @@ export default function AdminDashboard() {
                       </div>
                       <h3 className="text-sm font-bold text-zinc-400">{module.title}</h3>
                     </div>
-                    <p className="text-zinc-650 text-xs leading-relaxed">{module.description}</p>
+                    <p className="text-zinc-500 text-xs leading-relaxed">{module.description}</p>
                   </div>
                 )}
               </motion.div>

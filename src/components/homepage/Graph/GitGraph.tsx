@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import useSWR from 'swr';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Instagram, Linkedin } from 'lucide-react';
 import Discord from '../../shared/icons/DiscordIcon';
@@ -12,8 +13,11 @@ import { TypewriterText } from '../../shared/ui/TypewriterText';
 import type { GraphNode } from './constants';
 import AuthButtons from '../../layout/AuthButtons';
 import { useScrollLock } from '../../../hooks/useScrollLock';
+import { fetchSiteSettings } from '../../../utils/fetchers';
+import { SWR_KEYS } from '../../../utils/swrKeys';
 
 export const GitGraph = () => {
+    const { data: settings } = useSWR(SWR_KEYS.SITE_SETTINGS, fetchSiteSettings);
     const graphRef = useRef<SVGSVGElement>(null);
     const mobileLoginRef = useRef<HTMLDivElement>(null);
     const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false);
@@ -234,7 +238,11 @@ export const GitGraph = () => {
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{ delay: skipAnimation ? 0 : 2.4, duration: 0.4 }}
                                 >
-                                    {[{ label: 'LinkedIn', href: 'https://www.linkedin.com/company/the-init-club/', icon: Linkedin }, { label: 'Instagram', href: 'https://www.instagram.com/the.init.club?igsh=MTFlcWg1eWIyMTNyaA==', icon: Instagram }, { label: 'Discord', href: 'https://discord.gg/Crsv7CdXD', icon: Discord }].map((social, index) => (
+                                    {[
+                                        { label: 'LinkedIn', href: settings?.linkedin_link || 'https://www.linkedin.com/company/the-init-club/', icon: Linkedin },
+                                        { label: 'Instagram', href: settings?.instagram_link || 'https://www.instagram.com/the.init.club?igsh=MTFlcWg1eWIyMTNyaA==', icon: Instagram },
+                                        { label: 'Discord', href: settings?.discord_link || 'https://discord.gg/Crsv7CdXD', icon: Discord }
+                                    ].map((social, index) => (
                                         <motion.a
                                             key={social.label}
                                             href={social.href}

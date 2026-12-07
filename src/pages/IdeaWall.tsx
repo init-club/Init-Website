@@ -116,12 +116,14 @@ export default function IdeaWallPage() {
     loadProjects();
   }, []);
 
-  const matchesSearch = (item: { name?: string; full_name?: string }, query: string) => {
+  const matchesSearch = (
+    fields: Array<string | null | undefined>,
+    query: string
+  ) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
 
-    const name = (item.name || item.full_name || '').toLowerCase();
-    return name.startsWith(q);
+    return fields.some(field => (field || '').toLowerCase().includes(q));
   };
 
   const filteredIdeaWallEntries = useMemo(() => {
@@ -131,10 +133,11 @@ export default function IdeaWallPage() {
 
     return ideaWallEntries.filter(entry =>
       matchesSearch(
-        {
-          name: entry.repository_name,
-          full_name: entry.full_name,
-        },
+        [
+          entry.repository_name,
+          entry.full_name,
+          entry.repository_description,
+        ],
         debouncedSearchQuery
       )
     );
@@ -147,9 +150,12 @@ export default function IdeaWallPage() {
     if (debouncedSearchQuery.trim()) {
       filtered = filtered.filter(project =>
         matchesSearch(
-          {
-            name: project.name,
-          },
+          [
+            project.name,
+            project.description,
+            project.language,
+            ...getTopicStrings(project.topics),
+          ],
           debouncedSearchQuery
         )
       );
@@ -188,7 +194,7 @@ export default function IdeaWallPage() {
     setSortBy('recent');
   };
 
-  const hasActiveFilters = Boolean(searchQuery) || difficulty !== 'all' || status !== 'all' || selectedTopics.length > 0;
+  const hasActiveFilters = Boolean(searchQuery) || difficulty !== 'all' || status !== 'all' || selectedTopics.length > 0 || sortBy !== 'recent';
 
   return (
     <>

@@ -3,9 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { User, FileText, Linkedin, Instagram, Github, Save, AlertCircle, X, Hash } from 'lucide-react'; // Added 'X' icon
 import { supabase } from '../supabaseClient';
+import { useAuth } from '../context/AuthContext';
 
 const ProfileSetup = () => {
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
   const [searchParams] = useSearchParams();
   const editModeUsername = searchParams.get('edit'); 
 
@@ -76,6 +78,8 @@ const ProfileSetup = () => {
         .update({ profile_completed: true })
         .eq('id', targetUserId);
 
+      await refreshProfile();
+
       navigate(editModeUsername ? `/profile/${editModeUsername}` : '/profile');
     } catch (error: any) {
       alert('Error: ' + error.message);
@@ -93,6 +97,8 @@ const ProfileSetup = () => {
       >
         {/* --- CLOSE BUTTON (New) --- */}
         <button
+            type="button"
+            aria-label="Cancel and go back"
             onClick={() => {
               if (editModeUsername) {
                 navigate(`/profile/${editModeUsername}`);

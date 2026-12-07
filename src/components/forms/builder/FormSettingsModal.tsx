@@ -11,6 +11,14 @@ interface FormSettingsModalProps {
   onSaveSettings: (settings: FormSettings) => void;
 }
 
+function toLocalDateTimeInputValue(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export default function FormSettingsModal({
   isOpen,
   onClose,
@@ -30,11 +38,20 @@ export default function FormSettingsModal({
   const dialogDescriptionId = 'form-settings-description';
 
   useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     if (settings) {
       setAllowMultiple(settings.allow_multiple_responses);
       setRequireAuth(settings.require_auth);
-      setOpenAt(settings.open_at ? settings.open_at.slice(0, 16) : '');
-      setCloseAt(settings.close_at ? settings.close_at.slice(0, 16) : '');
+      setOpenAt(toLocalDateTimeInputValue(settings.open_at));
+      setCloseAt(toLocalDateTimeInputValue(settings.close_at));
       setSuccessMessage(settings.success_message || 'Thank you for your response!');
       setRedirectUrl(settings.redirect_url || '');
       setMaxResponses(settings.max_responses ? String(settings.max_responses) : '');
@@ -79,6 +96,7 @@ export default function FormSettingsModal({
                 <h3 id={dialogTitleId} className="text-sm font-bold text-white font-heading">Global Form Settings</h3>
               </div>
               <button
+                type="button"
                 onClick={onClose}
                 aria-label="Close form settings"
                 className="p-1 text-zinc-500 hover:text-white transition-colors"
@@ -102,7 +120,7 @@ export default function FormSettingsModal({
                       onChange={(e) => setAllowMultiple(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-8 h-4 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-455 after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-cyan-500/20 peer-checked:after:bg-cyan-400"></div>
+                    <div className="w-8 h-4 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-cyan-500/20 peer-checked:after:bg-cyan-400"></div>
                   </label>
                 </div>
 
@@ -117,7 +135,7 @@ export default function FormSettingsModal({
                       onChange={(e) => setShowProgressBar(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-8 h-4 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-455 after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-cyan-500/20 peer-checked:after:bg-cyan-400"></div>
+                    <div className="w-8 h-4 bg-zinc-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-400 after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-cyan-500/20 peer-checked:after:bg-cyan-400"></div>
                   </label>
                 </div>
               </div>
@@ -193,12 +211,14 @@ export default function FormSettingsModal({
             {/* Actions */}
             <div className="flex justify-end gap-2 pt-4 border-t border-zinc-900 mt-5">
               <button
+                type="button"
                 onClick={onClose}
                 className="px-4 py-2 border border-zinc-900 hover:bg-zinc-900 text-zinc-400 rounded-xl text-xs font-semibold transition-all"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleSave}
                 className="px-4 py-2 bg-white hover:bg-zinc-200 text-black rounded-xl text-xs font-semibold transition-all"
               >

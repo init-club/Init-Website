@@ -170,10 +170,10 @@ const EditModal = ({ project, isOpen, onClose, onSave }: EditModalProps) => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="idea">Idea</SelectItem>
                       <SelectItem value="in_progress">In Progress</SelectItem>
                       <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="maintained">Maintained</SelectItem>
-                      <SelectItem value="archived">Archived</SelectItem>
+                      <SelectItem value="maintenance">Maintenance</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -415,10 +415,10 @@ export default function ProjectAdmin() {
   };
 
   const statusColors: Record<string, string> = {
+    idea: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
     in_progress: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20',
     completed: 'text-green-400 bg-green-500/10 border-green-500/20',
-    maintained: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-    archived: 'text-zinc-500 bg-zinc-500/10 border-zinc-500/20',
+    maintenance: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
   };
 
   if (!isAdmin || isLoading) {
