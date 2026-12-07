@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { User, FileText, Linkedin, Instagram, Github, Save, AlertCircle, X, Hash } from 'lucide-react'; // Added 'X' icon
+import { User, FileText, Linkedin, Instagram, Github, Save, AlertCircle, X, Hash, Users } from 'lucide-react'; // Added 'X' icon
 import { supabase } from '../supabaseClient';
 
 const ProfileSetup = () => {
@@ -18,7 +18,8 @@ const ProfileSetup = () => {
     bio: '',
     linkedin: '',
     instagram: '',
-    github: ''
+    github: '',
+    openToTeam: false
   });
 
   useEffect(() => {
@@ -44,7 +45,8 @@ const ProfileSetup = () => {
           bio: data.bio || '',
           linkedin: data.linkedin_url || '',
           instagram: data.instagram_url || '',
-          github: data.github_url || ''
+          github: data.github_url || '',
+          openToTeam: !!data.open_to_team
         });
       }
     };
@@ -75,6 +77,14 @@ const ProfileSetup = () => {
         .from('users')
         .update({ profile_completed: true })
         .eq('id', targetUserId);
+
+      // Team availability is a plain column on `users`, saved separately so a missing
+      // column (migration 0006 not applied yet) cannot block the rest of the profile save.
+      const { error: availabilityError } = await supabase
+        .from('users')
+        .update({ open_to_team: formData.openToTeam })
+        .eq('id', targetUserId);
+      if (availabilityError) throw availabilityError;
 
       navigate(editModeUsername ? `/profile/${editModeUsername}` : '/profile');
     } catch (error: any) {
@@ -183,6 +193,33 @@ const ProfileSetup = () => {
               </label>
               <input type="url" className="w-full bg-black/50 border border-gray-700 rounded-lg p-2 text-sm" value={formData.github} onChange={(e) => setFormData({...formData, github: e.target.value})} />
             </div>
+          </div>
+
+          {/* Team availability */}
+          <div className="flex items-center justify-between gap-4 bg-black/40 border border-gray-700 rounded-xl p-4">
+            <div className="space-y-1">
+              <p className="flex items-center gap-2 text-sm font-medium text-gray-300">
+                <Users size={16} className="text-cyan-400" /> Team availability
+              </p>
+              <p className="text-xs text-gray-500">
+                Shown on your profile so others know if they can invite you to a team.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={formData.openToTeam}
+              aria-label="Open to Team"
+              onClick={() => setFormData({ ...formData, openToTeam: !formData.openToTeam })}
+              className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                formData.openToTeam
+                  ? 'text-emerald-300 bg-emerald-500/10 border-emerald-400/40'
+                  : 'text-gray-400 bg-white/5 border-gray-700'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${formData.openToTeam ? 'bg-emerald-400' : 'bg-gray-500'}`} />
+              {formData.openToTeam ? 'Open to Team' : 'Not Available'}
+            </button>
           </div>
 
           <button

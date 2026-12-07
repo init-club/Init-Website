@@ -25,6 +25,7 @@ export const users = pgTable('users', {
   githubUrl: text('github_url'),
   rollNo: text('roll_no'),
   customTitle: text('custom_title'),
+  openToTeam: boolean('open_to_team').notNull().default(false),
 });
 
 // 2. Repositories table

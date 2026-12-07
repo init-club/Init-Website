@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
         const userPRsMap = new Map<string, number>()
         const userPRScoresMap = new Map<string, number[]>() // Key format: "${dbUserId}_${year}_${month}" -> array of individual PR impact scores
         const activePeriods = new Set<string>() // Format: "year_month"
+        const avatarUpdates = new Map<string, string>() // user_id -> latest GitHub avatar_url
 
         // 4. Fetch all repositories of 'init-club' from GitHub
         const reposData = await ghFetch(`orgs/${orgName}/repos?per_page=100`)
@@ -227,6 +228,11 @@ Deno.serve(async (req) => {
                     if (dbUserId) {
                         const commitCount = contributor.total || 0
 
+                        // Remember the current GitHub avatar so the profile picture follows GitHub changes
+                        if (contributor.author.avatar_url) {
+                            avatarUpdates.set(dbUserId, contributor.author.avatar_url)
+                        }
+
                         // Sync to the user_repositories junction table
                         const { error: juncErr } = await supabase.from('user_repositories').upsert({
                             user_id: dbUserId,
@@ -261,6 +267,16 @@ Deno.serve(async (req) => {
                         }
                     }
                 }
+            }
+        }
+
+        // 6b. Refresh avatars. avatar_url is not client-writable (migration 0005), so the
+        // service-role sync is the only place it can be kept current after signup.
+        for (const [userId, avatarUrl] of avatarUpdates) {
+            const { error: avatarErr } = await supabase.from('users').update({ avatar_url: avatarUrl }).eq('id', userId)
+            if (avatarErr) {
+                run.count('avatar_update_errors');
+                run.error('avatar.update_failed', { user_id: userId, db_error: avatarErr.message });
             }
         }
 
